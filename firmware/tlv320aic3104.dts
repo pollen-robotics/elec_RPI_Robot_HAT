@@ -1,0 +1,69 @@
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "brcm,bcm2835";
+
+    fragment@0 {
+        target = <&i2s>;
+        __overlay__ {
+            status = "okay";
+        };
+    };
+
+    fragment@1 {
+        target = <&i2c1>;
+        __overlay__ {
+            #address-cells = <1>;
+            #size-cells = <0>;
+
+            aic3104: codec@18 {
+                #sound-dai-cells = <0>;
+                compatible = "ti,tlv320aic3x";
+                reg = <0x18>;
+                status = "okay";
+
+                clocks = <&aic3104_mclk>;
+                clock-names = "mclk";
+            };
+        };
+    };
+
+    fragment@2 {
+        target-path = "/";
+        __overlay__ {
+            aic3104_mclk: aic3104_mclk {
+                compatible = "fixed-clock";
+                #clock-cells = <0>;
+                clock-frequency = <12000000>; /* 12 MHz */
+            };
+        };
+    };
+
+    fragment@3 {
+        target-path = "/";
+        __overlay__ {
+            sound {
+                compatible = "simple-audio-card";
+                simple-audio-card,name = "aic3104";
+
+                simple-audio-card,format = "i2s";
+
+                /* Pi = master */
+                simple-audio-card,bitclock-master = <&cpu_dai>;
+                simple-audio-card,frame-master = <&cpu_dai>;
+
+                /* Matches 12 MHz / 48 kHz */
+                simple-audio-card,mclk-fs = <250>;
+
+                cpu_dai: simple-audio-card,cpu {
+                    sound-dai = <&i2s>;
+                };
+
+                codec_dai: simple-audio-card,codec {
+                    sound-dai = <&aic3104>;
+                };
+            };
+        };
+    };
+};
